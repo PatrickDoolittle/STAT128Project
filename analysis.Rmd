@@ -1,0 +1,158 @@
+---
+title: "Final Project Data Analysis"
+output: html_document
+date: "2025-12-09"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+```
+
+
+```{r}
+
+sales_data <- read.csv("weekday_sales_data.csv")
+head(sales_data)
+str(sales_data)
+```
+
+```{r}
+sales_data$Weekday <- as.factor(sales_data$Weekday)
+sales_data %>% group_by(Weekday) %>% summarise(median_sales = median(Sales))
+```
+
+```{r}
+pizza_df <- read.csv("daily_pizza_counts_all_months_weekday.csv")
+pizza_df <- pizza_df %>% rename('Extra Larges' = Extra.Larges)
+print(head(pizza_df))
+print(summary(pizza_df))
+
+
+```
+```{r}
+pizza_df$Weekday <- factor(pizza_df$Weekday, levels=c("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"))
+levels(pizza_df$Weekday)
+head(pizza_df)
+```
+
+
+
+
+
+
+
+```{r}
+pizza_df$Date <- as.Date(pizza_df$Date)
+```
+
+```{r}
+pizza_df$Total <- pizza_df$Smalls + pizza_df$Mediums + pizza_df$Larges + pizza_df$'Extra Larges'
+head(pizza_df)
+```
+
+```{r}
+pizza_df %>% group_by(Weekday) %>% summarise(MedianTotal = median(Total))
+```
+
+
+
+
+```{r}
+pizza_df %>% ggplot(aes(x=Date,y=Total)) + geom_line(col="blue",linewidth=1) + labs(title = "Total Pizzas Sold over Time", x="Date", y="Total Pizzas Sold") + theme_classic() 
+
+```
+```{r}
+pizza_df %>% ggplot(aes(x=Weekday, y=Total, fill=Weekday)) + geom_boxplot() + labs(title="Distribution of Pizza Sales by Weekday",x="Weekday",y="Total Pizza Sales") + theme_classic() + theme(axis.text.x = element_blank())
+```
+
+
+
+
+
+
+```{r}
+pizza_df_longer <- pizza_df %>% pivot_longer(cols=c("Smalls","Mediums","Larges","Extra Larges"), names_to="Size",values_to="Count")
+```
+
+```{r}
+pizza_medians <- pizza_df_longer %>% group_by(Weekday, Size) %>% summarize(Median = median(Count))
+
+pizza_medians %>% ggplot(aes(x=Weekday,y=Median,fill=Size)) + geom_col(position="dodge") + labs(title="Median Pizza Sales of Each Size by Weekday", x="weekday",y="Median Quantity Sold") +  theme_classic() + theme(axis.text.x = element_text(angle=90)) 
+```
+
+```{r}
+pizza_means <- pizza_df_longer %>% group_by(Size,Weekday) %>% summarise(Mean = mean(Count))
+pizza_sds <- pizza_df_longer %>% group_by(Size,Weekday) %>% summarise(SD = sd(Count))
+```
+
+
+```{r}
+pizza_df$Weekend <- pizza_df$Weekday %in% c("Friday","Saturday","Sunday")
+
+
+quantile(pizza_df$Smalls[pizza_df$Weekend==FALSE], probs=.95)
+quantile(pizza_df$Mediums[pizza_df$Weekend==FALSE], probs=.95)
+quantile(pizza_df$Larges[pizza_df$Weekend==FALSE], probs=.95)
+quantile(pizza_df$'Extra Larges'[pizza_df$Weekend==FALSE], probs=.95)
+quantile(pizza_df$Smalls[pizza_df$Weekend==TRUE], probs=.95)
+quantile(pizza_df$Mediums[pizza_df$Weekend==TRUE], probs=.95)
+quantile(pizza_df$Larges[pizza_df$Weekend==TRUE], probs=.95)
+quantile(pizza_df$'Extra Larges'[pizza_df$Weekend==TRUE], probs=.95)
+
+```
+```{r}
+sales_data <- read.csv("weekday_sales_data_feature_engineered.csv")
+sales_data$Date <- as.Date(sales_data$Date)
+sales_data$Weekday <- factor(sales_data$Weekday)
+sales_data$school_in_session <- factor(sales_data$school_in_session)
+sales_data$nfl_game_day <- factor(sales_data$nfl_game_day)
+
+
+print(head(sales_data))
+summary(sales_data)
+```
+
+
+```{r}
+sales_data %>% group_by(Weekday) %>% summarize(Average_Sales = mean(Sales))
+
+```
+
+
+
+
+```{r}
+sales_data %>% ggplot(aes(x=temperature,y=Sales)) + geom_point(col="red") + theme_classic() + labs(title="Total Daily Sales x Daily Average Temperature", x="Temperature (Fahrenheit)",y="Sales (USD)")
+```
+
+```{r}
+sales_data %>% ggplot(aes(x=nfl_game_day,y=Sales)) + geom_boxplot(colour="blue") + labs(title="Boxplot of Daily Sales by NFL Game Day",x="Is NFL Game Day", y="Sales (USD)") + theme_classic()
+```
+
+```{r}
+sales_data %>% ggplot(aes(x=school_in_session,y=Sales)) + geom_boxplot(colour="blue") + theme_classic() + labs(title="Boxplot of Daily Sales by School in Session", x="School is in Session",y="Sales(USD)")
+```
+```{r}
+model <- lm(Sales ~ Weekday + trend + nfl_game_day + school_in_session + temperature, data=sales_data)
+summary(model)
+model2 <- lm(Sales ~ Weekday + trend + school_in_session + temperature, data=sales_data)
+summary(model2)
+
+```
+
+```{r}
+model3 <- lm(Sales ~ Weekday, data=sales_data)
+summary(model3)
+model4 <- lm(Sales ~ Weekday + trend + school_in_session, data=sales_data)
+summary(model4)
+```
+
+
+
+
+
